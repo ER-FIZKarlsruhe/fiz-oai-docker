@@ -54,9 +54,6 @@ services:
     environment:
       - "LOG4J_FORMAT_MSG_NO_LOOKUPS=true"
       - "CATALINA_OPTS=-Dlog4j2.formatMsgNoLookups=true"
-      # O01: the backend requires an X-API-Key header (see README, "Backend API keys")
-      - "OAI_BACKEND_API_KEY=${OAI_BACKEND_API_KEY:?set OAI_BACKEND_API_KEY in .env}"
-      - "OAI_BACKEND_READ_API_KEY=${OAI_BACKEND_READ_API_KEY:?set OAI_BACKEND_READ_API_KEY in .env}"
     depends_on:
       elasticsearch-oai-setup:
         condition: service_completed_successfully
@@ -80,8 +77,6 @@ services:
     environment:
       - "LOG4J_FORMAT_MSG_NO_LOOKUPS=true"
       - "CATALINA_OPTS=-Dlog4j2.formatMsgNoLookups=true"
-      # the provider only reads, so it gets the backend's read-only key
-      - "OAI_PROVIDER_BACKEND_API_KEY=${OAI_BACKEND_READ_API_KEY:?set OAI_BACKEND_READ_API_KEY in .env}"
     depends_on:
       oai-backend:
         condition: service_healthy

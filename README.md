@@ -105,26 +105,33 @@ Have a look at examples/addItem.sh. The curl command shows you how to create a m
 
 ## Backend API keys
 The oai-backend requires an API key in the `X-API-Key` header on every request. The only
-exception is `GET /oai-backend/info/version`, which the health check uses. There are two keys:
+exception is `GET /oai-backend/info/version`, which the health check uses. There are two keys,
+set in the installed configuration files in OAI_INSTALL_DIRECTORY_ENV/configs:
 
-- `OAI_BACKEND_API_KEY`: full access (create, change, delete, reindex). Use it for the admin
-  scripts in `examples/` and for your own write clients.
-- `OAI_BACKEND_READ_API_KEY`: GET and HEAD only. docker compose passes it to the oai-provider
-  (as `OAI_PROVIDER_BACKEND_API_KEY`), so a compromised provider cannot change backend data.
+- `security.apiKey` in `oai_backend/fiz-oai-backend.properties`: full access (create, change,
+  delete, reindex). Use it for the admin scripts in `examples/` and for your own write clients.
+- `security.readApiKey` in `oai_backend/fiz-oai-backend.properties`: GET and HEAD only. Set the
+  same value as `FizOaiBackend.apiKey` in `oai_provider/oaicat.properties`, so a compromised
+  provider cannot change backend data.
 
-Generate each key with `openssl rand -hex 32` and set them in the installed `.env` in
-OAI_INSTALL_DIRECTORY_ENV. Never commit real values. Keys must be at least 32 characters long;
-shorter keys are ignored. docker compose refuses to start while a key is missing, and the
-backend rejects every request (HTTP 503) if it has no valid key. With docker swarm, export both
-variables in the shell before `docker stack deploy`.
+Generate each key with `openssl rand -hex 32`. Keys must be at least 32 characters long; shorter
+keys are ignored. Without a valid key the backend rejects every request with HTTP 503. Never
+commit real values, and make the two files readable only for their service and the admin:
 
+    chmod 640 configs/oai_backend/fiz-oai-backend.properties configs/oai_provider/oaicat.properties
+
+With docker swarm the files are bind mounts: they must exist on every node that can run the
+service. To rotate a key, change it in both files and restart the services
+(`docker service update --force oai_oai-backend oai_oai-provider`).
+
+The admin scripts read the full key from the environment:
+
+    export OAI_BACKEND_API_KEY=...   # from your password manager
     curl -H "X-API-Key: $OAI_BACKEND_API_KEY" http://localhost:8081/oai-backend/format
 
-Outside Docker, set the keys as `security.apiKey` and `security.readApiKey` in
-`fiz-oai-backend.properties`, and the provider's key as `FizOaiBackend.apiKey` in
-`oaicat.properties`. Environment variables take precedence over the properties.
-
-To rotate a key, change it in `.env` and recreate the containers (`docker compose up -d`).
+The environment variables `OAI_BACKEND_API_KEY`, `OAI_BACKEND_READ_API_KEY` (backend) and
+`OAI_PROVIDER_BACKEND_API_KEY` (provider) are also supported and take precedence over the
+properties; the compose files do not set them.
 
 ## Network
 The only Service allowed to be connected to the internet is the Oai-Provider. You should use vHost listening to 443 including a Reverse-Proxy and certificate for doing this:  
