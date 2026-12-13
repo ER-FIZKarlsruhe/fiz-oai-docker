@@ -80,7 +80,11 @@ Oai-Backend: http://localhost:8081/oai-backend/info/version
 
 ## Create Data in Cassandra-Database (Formats, Crosswalks)
 Example Scripts are copied to OAI_INSTALL_DIRECTORY_ENV/examples
-Check them and then execute them.
+Check them and then execute them. They send the full backend API key, which they read from the
+environment (see "Backend API keys" below):
+
+    host:/$> set -a; . ${OAI_INSTALL_DIRECTORY_ENV}/.env; set +a
+    host:/$> ./examples/createFormats.sh
 
 ### Create formats
 The script examples/createFormats.sh shows you how to create formats via curl.
@@ -98,7 +102,31 @@ Have a look at examples/addItem.sh. The curl command shows you how to create a m
 
 
 # Security
-The FIZ-OAI has no security features, like authentication or autorization. If needed you can adapt Basic-Auth to the service.
+
+## Backend API keys
+The oai-backend requires an API key in the `X-API-Key` header on every request. The only
+exception is `GET /oai-backend/info/version`, which the health check uses. There are two keys:
+
+- `OAI_BACKEND_API_KEY`: full access (create, change, delete, reindex). Use it for the admin
+  scripts in `examples/` and for your own write clients.
+- `OAI_BACKEND_READ_API_KEY`: GET and HEAD only. docker compose passes it to the oai-provider
+  (as `OAI_PROVIDER_BACKEND_API_KEY`), so a compromised provider cannot change backend data.
+
+Generate each key with `openssl rand -hex 32` and set them in the installed `.env` in
+OAI_INSTALL_DIRECTORY_ENV. Never commit real values. Keys must be at least 32 characters long;
+shorter keys are ignored. docker compose refuses to start while a key is missing, and the
+backend rejects every request (HTTP 503) if it has no valid key. With docker swarm, export both
+variables in the shell before `docker stack deploy`.
+
+    curl -H "X-API-Key: $OAI_BACKEND_API_KEY" http://localhost:8081/oai-backend/format
+
+Outside Docker, set the keys as `security.apiKey` and `security.readApiKey` in
+`fiz-oai-backend.properties`, and the provider's key as `FizOaiBackend.apiKey` in
+`oaicat.properties`. Environment variables take precedence over the properties.
+
+To rotate a key, change it in `.env` and recreate the containers (`docker compose up -d`).
+
+## Network
 The only Service allowed to be connected to the internet is the Oai-Provider. You should use vHost listening to 443 including a Reverse-Proxy and certificate for doing this:  
 
     <VirtualHost *:443>

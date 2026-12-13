@@ -23,7 +23,7 @@ for ((i=0; i<COUNT; i++)); do
 
     echo "Creating item for DOI ${DOI}"
 
-    curl --noproxy '*' -s -X POST \
+    curl --noproxy '*' -H "X-API-Key: ${OAI_BACKEND_API_KEY:?export OAI_BACKEND_API_KEY first}" -s -X POST \
         -H 'Content-Type: multipart/form-data' \
         "${BACKEND_URL}/item" \
         -F "item={\"identifier\":\"${DOI}\",\"deleteFlag\":false,\"ingestFormat\":\"radar\"};type=application/json" \
