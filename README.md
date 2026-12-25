@@ -140,7 +140,15 @@ The only Service allowed to be connected to the internet is the Oai-Provider. Yo
         ServerName www.your-domain.edu
         ProxyPass /oai http://localhost:8080/oai
         ProxyPassReverse /oai http://localhost:8080/oai
+        # The health endpoints are for the container platform only
+        <Location "/oai/health">
+            Require all denied
+        </Location>
     </VirtualHost>
+
+The provider has no limit for the number of requests of a client. If the service is public, limit
+them in the proxy (for example with mod_qos or mod_evasive), so that one client cannot occupy the
+provider and the backend.
 
 
 # Cassandra Backup
